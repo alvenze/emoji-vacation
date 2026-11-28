@@ -16,6 +16,14 @@ import sys
 ENTRY = "\U0001F42B"  # 🐫 BACTRIAN CAMEL
 
 
+def write_entry(path: str, data: bytes) -> None:
+    """Write the entry bytes and fsync so they are durable before exit."""
+    with open(path, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
 def main() -> int:
     text = ENTRY
     # Gate guard: 1 to 8 characters, not blank, exactly one codepoint.
@@ -23,17 +31,16 @@ def main() -> int:
         raise SystemExit("entry fails the 1-8 character gate")
     if len(text) != 1:
         raise SystemExit("entry must be exactly one emoji codepoint")
+    data = text.encode("utf-8")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     try:
         os.makedirs(out_dir, exist_ok=True)
         path = os.path.join(out_dir, "entry.txt")
-        with open(path, "wb") as fh:
-            fh.write(text.encode("utf-8"))
+        write_entry(path, data)
     except PermissionError:
         # Local test fallback when /output is not writable.
         path = os.path.join(os.getcwd(), "entry.txt")
-        with open(path, "wb") as fh:
-            fh.write(text.encode("utf-8"))
+        write_entry(path, data)
     print(path)
     return 0
 
